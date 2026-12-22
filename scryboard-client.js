@@ -246,6 +246,27 @@ function createClient({ token, baseUrl, playback = null, signal = null, showFile
     })
   }
 
+  // Shared looks (0.2.21): one picture and one appearance line per
+  // character, World Bible entry or monster. Keys: a player's member id (or
+  // 'mine'), '<layer>:<item id>', or a monster name. Needs the "looks" read
+  // or write scope. A suggestion is taken at once only for a player's own
+  // app on their own character, or the DM's trusted looks app; otherwise it
+  // waits for the DM or the player. Returns { status }.
+  async function getLooks(options = {}) {
+    const keys = options.keys == null ? null : (Array.isArray(options.keys) ? options.keys : [options.keys])
+    return get('looks', { kind: options.kind || null, keys: keys ? keys.join(',') : null })
+  }
+
+  async function suggestLook(kind, key, look = {}) {
+    if (!kind) throw new Error('suggestLook needs a `kind`')
+    if (!key) throw new Error('suggestLook needs a `key`')
+    if (!look.mediaId && !look.appearance) throw new Error('suggestLook needs a mediaId, an appearance, or both')
+    return request('/api/agent/looks', {
+      method: 'POST',
+      body: JSON.stringify({ kind, key, media_id: look.mediaId || null, appearance: look.appearance || null, name: look.name || null }),
+    })
+  }
+
   // Change the live fight: damage, heal, temp_hp, set, death_save, condition,
   // turn, set_turn, add, remove, undo. Needs the "combat" write scope; a DM's
   // copy can change anyone, a player's only their own character, and every
@@ -414,6 +435,8 @@ function createClient({ token, baseUrl, playback = null, signal = null, showFile
     getEvents,
     getState,
     setState,
+    getLooks,
+    suggestLook,
     fight,
     dice,
     playMedia,
