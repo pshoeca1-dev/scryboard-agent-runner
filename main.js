@@ -307,6 +307,7 @@ ipcMain.handle('manual-install', (_event, url) => handleInstallUrl(url))
 ipcMain.handle('list-agents', () => (manager ? manager.list() : []))
 ipcMain.handle('remove-agent', (_event, id) => manager.remove(id))
 ipcMain.handle('set-enabled', (_event, id, enabled) => manager.setEnabled(id, enabled))
+ipcMain.handle('set-account-name', (_event, accountKey, name) => manager.setAccountName(accountKey, name))
 ipcMain.handle('complete-install', async (_event, pendingId, secretValues, inputFiles) => {
   try {
     const list = await manager.completeInstall(pendingId, secretValues, inputFiles)

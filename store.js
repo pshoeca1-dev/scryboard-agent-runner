@@ -52,6 +52,31 @@ async function saveSettings(settings) {
   await fs.writeFile(settingsPath(), JSON.stringify(settings, null, 2))
 }
 
+// Names for the Scryboard accounts this computer's apps are connected
+// under: { [account code]: { number, name } }. Scryboard only ever tells the
+// Runner an opaque code for an account (never a name or email: an app can
+// read anything the Runner can, so that would hand the buyer's name to every
+// app developer). So the Runner numbers accounts itself -- Account 1,
+// Account 2 -- and the person can give each one a name of their own. Its own
+// file, like settings.json, so a write here can't risk the agent list.
+function accountsPath() {
+  return path.join(app.getPath('userData'), 'accounts.json')
+}
+
+async function loadAccounts() {
+  try {
+    const parsed = JSON.parse(await fs.readFile(accountsPath(), 'utf8'))
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+async function saveAccounts(accounts) {
+  await fs.mkdir(path.dirname(accountsPath()), { recursive: true })
+  await fs.writeFile(accountsPath(), JSON.stringify(accounts, null, 2))
+}
+
 function encryptToken(token) {
   if (!safeStorage.isEncryptionAvailable()) {
     throw new Error('Secure storage is not available on this system -- cannot safely save a token.')
@@ -65,5 +90,5 @@ function decryptToken(encrypted) {
 
 module.exports = {
   loadStore, saveStore, agentFilesDir, encryptToken, decryptToken,
-  loadSettings, saveSettings,
+  loadSettings, saveSettings, loadAccounts, saveAccounts,
 }

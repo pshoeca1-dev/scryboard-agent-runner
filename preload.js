@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('runner', {
   listAgents: () => ipcRenderer.invoke('list-agents'),
   removeAgent: (id) => ipcRenderer.invoke('remove-agent', id),
   setEnabled: (id, enabled) => ipcRenderer.invoke('set-enabled', id, enabled),
+  setAccountName: (accountKey, name) => ipcRenderer.invoke('set-account-name', accountKey, name),
   updateAgent: (id) => ipcRenderer.invoke('update-agent', id),
   chooseInputFiles: (accept, multiple) => ipcRenderer.invoke('choose-input-files', { accept, multiple }),
   updateAgentInputs: (id, key, filePaths) => ipcRenderer.invoke('update-agent-inputs', id, key, filePaths),

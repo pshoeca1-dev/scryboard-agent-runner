@@ -10,7 +10,27 @@
   #error { display: none; padding: 0.75rem; border-radius: 6px; margin: 1rem 0; background: #2c1a0c; color: #e08080; font-size: 0.85rem; }
   #empty { color: #a8895c; font-size: 0.85rem; font-style: italic; }
   .agent-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; background: #33200f; border: 1px solid #5a4020; border-radius: 6px; margin-bottom: 0.5rem; }
-  .agent-name { font-weight: 600; white-space: nowrap; }
+  /* The first three cells line up with the column titles above the list
+     (App, Campaign, Account), so the same widths are used in both. */
+  .col-app { width: 13rem; flex-shrink: 0; }
+  .col-campaign { width: 10rem; flex-shrink: 0; }
+  .col-account { width: 10rem; flex-shrink: 0; }
+  .agent-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent-campaign, .agent-account { font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent-account { display: flex; align-items: center; gap: 0.3rem; }
+  .agent-account .account-text { overflow: hidden; text-overflow: ellipsis; }
+  .agent-account .account-text.unknown { color: #6b5738; font-style: italic; }
+  /* One colour per account number, so a whole account's apps can be picked
+     out at a glance; the text says the same thing for anyone who can't
+     tell the colours apart. */
+  .account-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex-shrink: 0; }
+  button.rename { padding: 0 0.3rem; font-size: 0.75rem; background: transparent; border: 1px solid transparent; color: #a8895c; border-radius: 4px; cursor: pointer; flex-shrink: 0; }
+  button.rename:hover { border-color: #5a4020; color: #c9a84c; }
+  #listHeader { display: none; align-items: center; gap: 0.75rem; padding: 0 0.75rem 0.3rem; font-size: 0.75rem; color: #a8895c; }
+  #listHeader button { padding: 0; background: none; border: none; color: #a8895c; font: inherit; cursor: pointer; text-align: left; }
+  #listHeader button:hover { color: #c9a84c; }
+  #listHeader button.sorted { color: #d4a840; font-weight: 600; }
+  #listHeader .col-status { flex: 1; }
   .agent-detail { font-size: 0.8rem; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .status-running { color: #a8c880; }
   .status-working { color: #d4a840; }
@@ -30,12 +50,12 @@
   input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; padding: 0.5rem; margin-top: 0.35rem; background: #2c1a0c; border: 1px solid #5a4020; color: #e8dcc0; border-radius: 4px; }
   button#go { padding: 0.5rem 1rem; margin-top: 0.75rem; background: #4a3018; border: 1px solid #c9a84c55; color: #c9a84c; border-radius: 4px; cursor: pointer; }
 
-  #secretsOverlay, #filesOverlay, #folderOverlay, #keysOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
+  #secretsOverlay, #filesOverlay, #folderOverlay, #keysOverlay, #accountOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
   /* Capped to the window and scrollable: the install prompt's outside-service
      disclosures (0.2.5) can make it taller than the window. */
-  #secretsModal, #filesModal, #folderModal, #keysModal { width: 420px; max-width: 90vw; max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; background: #241408; border: 1px solid #c9a84c55; border-radius: 8px; padding: 1.25rem; }
-  #secretsModal h2, #filesModal h2, #folderModal h2, #keysModal h2 { font-size: 1rem; margin: 0 0 0.4rem; color: #d4a840; }
-  #secretsModal p.modal-hint, #filesModal p.modal-hint, #folderModal p.modal-hint, #keysModal p.modal-hint { font-size: 0.8rem; color: #a8895c; margin-top: 0; }
+  #secretsModal, #filesModal, #folderModal, #keysModal, #accountModal { width: 420px; max-width: 90vw; max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; background: #241408; border: 1px solid #c9a84c55; border-radius: 8px; padding: 1.25rem; }
+  #secretsModal h2, #filesModal h2, #folderModal h2, #keysModal h2, #accountModal h2 { font-size: 1rem; margin: 0 0 0.4rem; color: #d4a840; }
+  #secretsModal p.modal-hint, #filesModal p.modal-hint, #folderModal p.modal-hint, #keysModal p.modal-hint, #accountModal p.modal-hint { font-size: 0.8rem; color: #a8895c; margin-top: 0; }
   #startOnLoginRow { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.7rem 0.85rem; margin-bottom: 1rem; background: #2c1a0c; border: 1px solid #5a4020; border-radius: 6px; cursor: pointer; }
   #startOnLoginRow strong { display: block; font-size: 0.88rem; color: #e8dcc0; font-weight: 600; }
   #startOnLoginRow input { margin-top: 0.2rem; accent-color: #c9a84c; flex-shrink: 0; }
@@ -49,6 +69,8 @@
   button#secretsCancel { padding: 0.5rem 1rem; background: transparent; border: 1px solid #5a4020; color: #a8895c; border-radius: 4px; cursor: pointer; }
   button#secretsInstall { padding: 0.5rem 1rem; background: #4a3018; border: 1px solid #c9a84c55; color: #c9a84c; border-radius: 4px; cursor: pointer; }
   button#filesClose, button#keysSave { padding: 0.5rem 1rem; background: #4a3018; border: 1px solid #c9a84c55; color: #c9a84c; border-radius: 4px; cursor: pointer; }
+  button#accountSave { padding: 0.5rem 1rem; background: #4a3018; border: 1px solid #c9a84c55; color: #c9a84c; border-radius: 4px; cursor: pointer; }
+  button#accountCancel { padding: 0.5rem 1rem; background: transparent; border: 1px solid #5a4020; color: #a8895c; border-radius: 4px; cursor: pointer; }
   button#keysCancel { padding: 0.5rem 1rem; background: transparent; border: 1px solid #5a4020; color: #a8895c; border-radius: 4px; cursor: pointer; }
   .input-field { margin-top: 1.25rem; }
   .input-field label { margin-top: 0; }
@@ -105,6 +127,12 @@
     <button id="playbackStop">■ Stop</button>
   </div>
 
+  <div id="listHeader">
+    <span class="col-app"><button data-sort="app" title="Sort the list by app">App</button></span>
+    <span class="col-campaign"><button data-sort="campaign" title="Sort the list by campaign">Campaign</button></span>
+    <span class="col-account"><button data-sort="account" title="Sort the list by the Scryboard account each app is connected under">Scryboard account</button></span>
+    <span class="col-status">Click a title to sort by it.</span>
+  </div>
   <div id="agentList"></div>
   <p id="empty">Nothing installed yet.</p>
 
@@ -161,8 +189,22 @@
     </div>
   </div>
 
+  <div id="accountOverlay">
+    <div id="accountModal">
+      <h2 id="accountTitle"></h2>
+      <p class="modal-hint">Scryboard doesn't tell this Runner whose account it is (only a code), so you name it here. The name stays on this computer and changes every app connected under this account. Leave it blank to go back to the number.</p>
+      <p class="modal-hint" id="accountApps"></p>
+      <input id="accountNameInput" maxlength="60" placeholder="For example: Me (DM), or Player account" />
+      <div class="modal-actions">
+        <button id="accountCancel">Cancel</button>
+        <button id="accountSave">Save</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const listEl = document.getElementById('agentList')
+    const listHeader = document.getElementById('listHeader')
     const emptyEl = document.getElementById('empty')
     const errorEl = document.getElementById('error')
 
@@ -182,21 +224,100 @@
     // campaign running the same app.
     let latestAgents = []
 
+    // ---- Sorting: by app, campaign or Scryboard account ----
+    // Remembered between openings of the window. Ties are broken by the
+    // other two, so e.g. sorting by account still lists each account's
+    // apps in a steady order instead of jumping about on every refresh.
+    let sortBy = 'app'
+    try { sortBy = localStorage.getItem('runnerSortBy') || 'app' } catch {}
+    if (!['app', 'campaign', 'account'].includes(sortBy)) sortBy = 'app'
+
+    const textOrder = (a, b) => (a || '').localeCompare(b || '', undefined, { sensitivity: 'base', numeric: true })
+    // Account 1, 2, 3 in number order; "Not known yet" last.
+    const accountOrder = (a, b) => (a.accountNumber ?? Infinity) - (b.accountNumber ?? Infinity)
+    const COMPARE = {
+      app: (a, b) => textOrder(a.name, b.name),
+      campaign: (a, b) => textOrder(a.campaignName, b.campaignName),
+      account: accountOrder,
+    }
+    function sortedAgents(agents) {
+      const keys = [sortBy, ...['app', 'campaign', 'account'].filter((k) => k !== sortBy)]
+      return [...agents].sort((a, b) => {
+        for (const k of keys) {
+          const d = COMPARE[k](a, b)
+          if (d) return d
+        }
+        return 0
+      })
+    }
+
+    listHeader.querySelectorAll('button[data-sort]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sortBy = btn.dataset.sort
+        try { localStorage.setItem('runnerSortBy', sortBy) } catch {}
+        render(latestAgents)
+      })
+    })
+
+    const ACCOUNT_COLOURS = ['#d4a840', '#6aa8d4', '#7fc98a', '#d47fb4', '#e0805a', '#a890e0']
+    function accountColour(agent) {
+      if (!agent.accountNumber) return '#5a4020'
+      return ACCOUNT_COLOURS[(agent.accountNumber - 1) % ACCOUNT_COLOURS.length]
+    }
+
     function render(agents) {
       latestAgents = agents
       listEl.innerHTML = ''
       emptyEl.style.display = agents.length === 0 ? 'block' : 'none'
-      for (const agent of agents) {
+      listHeader.style.display = agents.length === 0 ? 'none' : 'flex'
+      listHeader.querySelectorAll('button[data-sort]').forEach((btn) => {
+        const on = btn.dataset.sort === sortBy
+        btn.classList.toggle('sorted', on)
+        btn.textContent = btn.textContent.replace(/ ▾$/, '') + (on ? ' ▾' : '')
+      })
+      for (const agent of sortedAgents(agents)) {
         const row = document.createElement('div')
         row.className = 'agent-row'
 
         const name = document.createElement('span')
-        name.className = 'agent-name'
+        name.className = 'agent-name col-app'
         name.textContent = agent.name + (agent.version ? ' (v' + agent.version + ')' : '')
+        name.title = name.textContent
+
+        const campaign = document.createElement('span')
+        campaign.className = 'agent-campaign col-campaign'
+        campaign.textContent = agent.campaignName || '—'
+        campaign.title = agent.campaignName || ''
+
+        // Which Scryboard account this copy of the app is connected under.
+        // One computer can hold apps from several accounts (your own and a
+        // player account, say), and they look identical otherwise.
+        const account = document.createElement('span')
+        account.className = 'agent-account col-account'
+        const dot = document.createElement('span')
+        dot.className = 'account-dot'
+        dot.style.background = accountColour(agent)
+        const accountText = document.createElement('span')
+        accountText.className = 'account-text' + (agent.accountKey ? '' : ' unknown')
+        accountText.textContent = agent.accountLabel || 'Not known yet'
+        account.title = agent.accountKey
+          ? (agent.accountName ? agent.accountName + ' (Account ' + agent.accountNumber + ')' : 'Account ' + agent.accountNumber) + ' — click ✎ to name it'
+          : 'Scryboard hasn\'t said which account yet. It asks again the next time the Runner starts.'
+        account.appendChild(dot)
+        account.appendChild(accountText)
+        if (agent.accountKey) {
+          const renameBtn = document.createElement('button')
+          renameBtn.className = 'rename'
+          renameBtn.textContent = '✎'
+          renameBtn.title = 'Name this account'
+          renameBtn.addEventListener('click', () => openAccountModal(agent))
+          account.appendChild(renameBtn)
+        }
 
         const detail = document.createElement('span')
         detail.className = 'agent-detail ' + statusClass(agent)
-        detail.textContent = (agent.campaignName ? agent.campaignName + ' — ' : '') + statusLabel(agent)
+        detail.textContent = statusLabel(agent)
+        detail.title = statusLabel(agent)
         // Personal agents run from a folder the author owns -- worth
         // showing, since "where is this actually running from" is
         // otherwise invisible, and Remove leaves that folder alone.
@@ -234,6 +355,8 @@
         removeBtn.addEventListener('click', () => window.runner.removeAgent(agent.id))
 
         row.appendChild(name)
+        row.appendChild(campaign)
+        row.appendChild(account)
         row.appendChild(detail)
         row.appendChild(toggleBtn)
         row.appendChild(updateBtn)
@@ -646,7 +769,10 @@
       }
       // Same app installed for other campaigns: keys belong to the app, so
       // offer (ticked) to change them everywhere at once.
-      const others = latestAgents.filter((a) => a.id !== agent.id && a.name === agent.name)
+      // Same account only: keys are never shared with another account's
+      // copy (see sameAccount in agent-runner.js), so don't count those.
+      const others = latestAgents.filter((a) => a.id !== agent.id && a.name === agent.name &&
+        !!agent.accountKey && a.accountKey === agent.accountKey)
       if (others.length > 0) {
         const row = document.createElement('label')
         row.style.display = 'flex'
@@ -667,6 +793,38 @@
       currentKeysAgentId = agent.id
       keysOverlay.style.display = 'flex'
     }
+
+    // ---- "Name this account" modal ----
+    const accountOverlay = document.getElementById('accountOverlay')
+    const accountNameInput = document.getElementById('accountNameInput')
+    let currentAccountKey = null
+
+    function openAccountModal(agent) {
+      currentAccountKey = agent.accountKey
+      document.getElementById('accountTitle').textContent = 'Name Account ' + agent.accountNumber
+      const apps = latestAgents.filter((a) => a.accountKey === agent.accountKey)
+      document.getElementById('accountApps').textContent = 'Apps connected under it: ' +
+        apps.map((a) => a.name + (a.campaignName ? ' in ' + a.campaignName : '')).join('; ') + '.'
+      accountNameInput.value = agent.accountName || ''
+      accountOverlay.style.display = 'flex'
+      accountNameInput.focus()
+    }
+    function closeAccountModal() {
+      accountOverlay.style.display = 'none'
+      currentAccountKey = null
+    }
+    function saveAccountName() {
+      const key = currentAccountKey
+      const value = accountNameInput.value
+      closeAccountModal()
+      if (key) window.runner.setAccountName(key, value)
+    }
+    document.getElementById('accountCancel').addEventListener('click', closeAccountModal)
+    document.getElementById('accountSave').addEventListener('click', saveAccountName)
+    accountNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveAccountName()
+      if (e.key === 'Escape') closeAccountModal()
+    })
 
     document.getElementById('keysCancel').addEventListener('click', closeKeysModal)
 

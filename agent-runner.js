@@ -13,7 +13,7 @@ const { createClient } = require('./scryboard-client')
 const { WakeListener } = require('./wake-listener')
 const { createProblemReporter } = require('./problem-reporter')
 const { createRevealer } = require('./file-reveal')
-const { loadStore, saveStore, agentFilesDir, encryptToken, decryptToken } = require('./store')
+const { loadStore, saveStore, agentFilesDir, encryptToken, decryptToken, loadAccounts, saveAccounts } = require('./store')
 
 // Must stay in sync with VETTED_PACKAGES in src/lib/agentPackage.ts (the
 // website's own copy of this same list, checked at submission time). This
@@ -431,6 +431,7 @@ class AgentManager {
     this.diceChosen = new Map()     // id -> is it the campaign's chosen dice app?
     this.diceRoleAt = new Map()     // id -> ms it last asked
     this.diceTimer = null
+    this.accounts = {}            // account code -> { number, name }; see accountsPath in store.js
   }
 
   // Every installed agent polls on its own independent timer, but they all
@@ -478,6 +479,7 @@ class AgentManager {
 
   async init() {
     this.records = await loadStore()
+    this.accounts = await loadAccounts()
     let backfilled = false
     for (const record of this.records) {
       record.status = 'idle'
@@ -537,10 +539,55 @@ class AgentManager {
         // Offline: try again next start.
       }
     }
-    if (changed) await this.persist()
+    if (changed) {
+      await this.persist()
+      this.onListChange(this.list())
+    }
+  }
+
+  // Gives every account code seen in the list a number, in the order its
+  // first app was installed, and keeps it: removing an app never renumbers
+  // the others. Returns whether a new one was added (so it can be saved).
+  numberAccounts() {
+    let added = false
+    let next = Math.max(0, ...Object.values(this.accounts).map((a) => a.number || 0)) + 1
+    const byAge = [...this.records].sort((a, b) => String(a.installedAt || '').localeCompare(String(b.installedAt || '')))
+    for (const r of byAge) {
+      if (r.account && !this.accounts[r.account]) {
+        this.accounts[r.account] = { number: next++, name: '' }
+        added = true
+      }
+    }
+    return added
+  }
+
+  // What the window shows for an app's account. No code at all means
+  // Scryboard hasn't said yet (an install from before 0.2.11 while offline).
+  accountLabelFor(record) {
+    const entry = record.account && this.accounts[record.account]
+    if (!entry) return { accountKey: null, accountNumber: null, accountName: '', accountLabel: 'Not known yet' }
+    return {
+      accountKey: record.account,
+      accountNumber: entry.number,
+      accountName: entry.name || '',
+      accountLabel: entry.name || 'Account ' + entry.number,
+    }
+  }
+
+  // A name the person gives one account (blank goes back to "Account N").
+  // Applies to every app connected under that account.
+  async setAccountName(accountKey, name) {
+    const entry = this.accounts[accountKey]
+    if (!entry) return this.list()
+    entry.name = String(name || '').trim().slice(0, 60)
+    await saveAccounts(this.accounts)
+    const list = this.list()
+    this.onListChange(list)
+    return list
   }
 
   list() {
+    if (this.numberAccounts()) saveAccounts(this.accounts).catch(() => {})
     return this.records.map((r) => {
       const outputFiles = r.outputFiles || []
       const acknowledgedAt = r.outputAcknowledgedAt || 0
@@ -548,6 +595,7 @@ class AgentManager {
         id: r.id,
         name: r.name,
         campaignName: r.campaignName,
+        ...this.accountLabelFor(r),
         version: r.version || null,
         enabled: r.enabled,
         installedAt: r.installedAt,
